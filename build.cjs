@@ -14,5 +14,8 @@ require('esbuild').buildSync({entryPoints:['mbs.js'],bundle:true,minify:true,for
 // Study 06: unofficial The Star Theatre seat plan, served at /star/
 require('esbuild').buildSync({entryPoints:['star.js'],bundle:true,minify:true,format:'iife',outfile:'star-bundle.js',loader:{'.json':'json'}});{const sj=fs.readFileSync('star-bundle.js','utf8');const sh=fs.readFileSync('star.template.html','utf8').replace('/*APP*/',()=>sj.replaceAll('</script','<\/script'));fs.mkdirSync('star',{recursive:true});fs.writeFileSync('star/index.html',sh);console.log('The Star Theatre HTML built:',Buffer.byteLength(sh),'bytes');}
 
+// Study 07: unofficial APEX @ EXPO (Singapore EXPO) concert hall for LE SSERAFIM PUREFLOW, served at /expo/
+require('esbuild').buildSync({entryPoints:['expo.js'],bundle:true,minify:true,format:'iife',outfile:'expo-bundle.js'});{const ej=fs.readFileSync('expo-bundle.js','utf8');const eh=fs.readFileSync('expo.template.html','utf8').replace('/*APP*/',()=>ej.replaceAll('</script','<\\/script'));fs.mkdirSync('expo',{recursive:true});fs.writeFileSync('expo/index.html',eh);console.log('APEX @ EXPO HTML built:',Buffer.byteLength(eh),'bytes');}
+
 // Landing page (root): hero slideshow of POV renders from the viewers (assets/slides, rendered by render-slides.cjs)
 {const l=fs.readFileSync('landing.template.html','utf8');fs.writeFileSync('index.html',l);console.log('Landing built:',Buffer.byteLength(l),'bytes');}

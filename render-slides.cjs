@@ -10,6 +10,8 @@ const slides=[
  {id:'sis-220',url:'/sis/',run:async p=>{await p.evaluate(()=>window.__seatscope.enter('220-17-6'));await p.waitForTimeout(4000);}},
  {id:'sis-322',url:'/sis/',run:async p=>{await p.evaluate(()=>window.__seatscope.enter('322-30-6'));await p.waitForTimeout(4000);}},
  {id:'sis-pen',url:'/sis/',run:async p=>{await p.evaluate(()=>window.__seatscope.enter('PEN-A-CAT1@0.6,0.4'));await p.waitForTimeout(4000);}},
+ {id:'expo-pen',url:'/expo/',run:async p=>{await p.evaluate(()=>window.__seatscope.enter('PEN-A@0.78,0.12'));await p.waitForTimeout(4000);}},
+ {id:'expo-map',url:'/expo/',run:async p=>{await p.evaluate(()=>{window.__seatscope.choose('210-6-10');window.__seatscope.orbit(.42,.8,.9);});await p.waitForTimeout(800);}},
  {id:'sis-map',url:'/sis/',run:async p=>{await p.evaluate(()=>{window.__seatscope.choose('220-17-6');window.__seatscope.orbit(.42,.8,.9);});await p.waitForTimeout(800);}}];
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:1600,height:900}});
