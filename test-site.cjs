@@ -51,7 +51,7 @@ const DASH=/[–—]|\s-\s|[A-Za-z]-[A-Za-z]|\d-\d/;const visible=h=>{const out=
 for(const file of Object.values(pages))for(const t of visible(fs.readFileSync(file,'utf8')))assert(!DASH.test(t),`dash in visible copy of ${file}: ${t}`);
 for(const s of S)for(const k of ['k','t','s','alt'])assert(!DASH.test(s[k]),`dash in slide ${s.img}.${k}: ${s[k]}`);
 {const sm=require('./sis-model.cjs'),am=require('./sia-model.cjs'),bm=require('./bugis-model.cjs'),mm=require('./mbs-model.cjs'),tm=require('./star-model.cjs'),em=require('./expo-model.cjs'),nm=require('./sns-model.cjs');for(const c of Object.values(em.CATS))assert(!DASH.test(c.name),c.name);for(const z of em.ZONES)assert(!DASH.test(z.name),z.name);for(const s of em.seats.slice(0,50).concat(em.seats.slice(-50))){const i=em.info(s);for(const v of [i.label,i.level,i.cat])assert(!DASH.test(v),v);}for(const c of Object.values(sm.CATS))assert(!DASH.test(c.name),c.name);for(const z of [...sm.ZONES,...sm.FLOOR_BLOCKS])if(z.name)assert(!DASH.test(z.name),z.name);
- for(const v of nm.views){const i=nm.info(v);for(const s of [v.name,i.place,i.level,i.kind,...i.notes])assert(!DASH.test(s),s);}
+ for(const v of nm.views){const i=nm.info(v);for(const s of [v.name,i.place,i.level,i.kind,...i.notes,...i.exits.map(e=>e.name)])assert(!DASH.test(s),s);}
  for(const s of am.seats||[]){const i=am.info?am.info(s):s;for(const v of [i.type,i.cabin])if(v)assert(!DASH.test(v),v);}
  for(const s of bm.seats||[]){const i=bm.info?bm.info(s):s;for(const v of [s.id,i.type,i.zone,i.feature])if(v)assert(!DASH.test(v),v);}
  for(const s of mm.seats||[]){const i=mm.info(s);for(const v of [s.id,i.label,i.type,i.level])if(v)assert(!DASH.test(v),v);}

@@ -219,6 +219,7 @@ function info(v){
   if(block.tower)notes.push('A delay tower may block part of this view');
   if(block.foh)notes.push('The FOH desk may block part of this view');
   if(v.closed)notes.push('Not on sale for this show');
+  const exits=closestExits(v);
   return {
     id:v.id,name:v.name,place:PLACE_LABEL[v.place],
     level:v.standing?'Standing pen':TIERS[v.level].name,
@@ -227,9 +228,94 @@ function info(v){
     weather:!!v.weather,closed:!!v.closed,standing:!!v.standing,
     band:v.band?BANDS[v.band].name:'',
     eye:Math.round(eyeOf(v)[1]*10)/10,
-    block,notes,
+    block,notes,exits,
     priceMin:PRICE.min,priceMax:PRICE.max
   };
+}
+// Vomitories already implied by this Ticketmaster bowl: numbering gaps are tunnels, not sections
+// (108, 118, 133, 143 on Level 100; 401 and 404 where Level 400 does not wrap the west;
+// 601 and 605 where Level 600 does not wrap the west; 621 and 630 where Level 600 stops
+// at the east end). Each exit sits on the boundary angle of the flanking section in ANGLES,
+// at the outer edge of that tier (the concourse side). The standing pen uses the inner mouth
+// of the Level 100 tunnels. These are not surveyed doorway coordinates, and no exit is added
+// between sections the map draws as continuous.
+function flankAngle(level,secId,edge){
+  const row=ANGLES[level].find(([id])=>id===secId);
+  if(!row)throw new Error('missing flank '+level+' '+secId);
+  return edge==='end'?row[2]:row[1];
+}
+function tunnelExit(level,id,secId,edge){
+  const ang=flankAngle(level,secId,edge);
+  const outer=pointOnTier(level,ang,1),inner=pointOnTier(level,ang,0);
+  return {
+    id,name:'Exit '+id,level,ang,
+    x:outer.x,y:outer.y,z:outer.z,
+    mouthX:inner.x,mouthY:inner.y,mouthZ:inner.z
+  };
+}
+const EXITS=[
+  tunnelExit(100,'108','107B','end'),
+  tunnelExit(100,'118','117','end'),
+  tunnelExit(100,'133','132B','end'),
+  tunnelExit(100,'143','142','end'),
+  tunnelExit(400,'401','446','end'),
+  tunnelExit(400,'404','405','start'),
+  tunnelExit(600,'601','645','end'),
+  tunnelExit(600,'605','606','start'),
+  tunnelExit(600,'621','620','end'),
+  tunnelExit(600,'630','631','start')
+];
+function closestExits(v,limit=2){
+  if(!v)return [];
+  const level=v.standing?100:v.level;
+  const mouth=!!v.standing;
+  return EXITS.filter(e=>e.level===level).map(e=>{
+    const x=mouth?e.mouthX:e.x,y=mouth?e.mouthY:e.y,z=mouth?e.mouthZ:e.z;
+    return {id:e.id,name:e.name,level:e.level,x,y,z,distance:Math.round(Math.hypot(v.x-x,v.z-z))};
+  }).sort((a,b)=>a.distance-b.distance||(a.id<b.id?-1:1)).slice(0,limit);
+}
+const SEARCH_SKIP=new Set(['section','sec','row','seat','the','an','of','in','level','view','place','at','my','to']);
+const SEARCH_PLACE={front:'front',middle:'mid',mid:'mid',center:'mid',centre:'mid',back:'back',north:'north',south:'south'};
+function searchSeats(query){
+  const raw=String(query==null?'':query).trim();
+  if(!raw)return {matches:[],status:'empty'};
+  const compact=raw.toLowerCase().replace(/[\s,_./]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+  if(byId.has(compact))return pack([byId.get(compact)]);
+  const glued=compact.replace(/-/g,'');
+  const gluedHit=views.filter(v=>glued===v.id.toLowerCase().replace(/-/g,'')||glued===(v.sec+PLACE_LABEL[v.place]).toLowerCase().replace(/\s/g,''));
+  if(gluedHit.length===1)return pack(gluedHit);
+  const tokens=raw.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
+  const places=[],secs=[];
+  let pen=false;
+  const unknown=[];
+  for(const t of tokens){
+    if((t==='a'||t==='b')&&secs.length&&/^\d{3}$/.test(secs[secs.length-1])){secs[secs.length-1]+=t.toUpperCase();continue;}
+    if(SEARCH_SKIP.has(t))continue;
+    if(t==='pen'||t==='standing'){pen=true;continue;}
+    if(SEARCH_PLACE[t]){places.push(SEARCH_PLACE[t]);continue;}
+    if(/^\d{3}[ab]?$/.test(t)){secs.push(t.replace(/[ab]$/,m=>m.toUpperCase()));continue;}
+    unknown.push(t);
+  }
+  if(unknown.length||places.length>1||secs.length>1)return {matches:[],status:'none'};
+  let hits=views;
+  if(pen&&!secs.length)hits=hits.filter(v=>v.standing);
+  else if(secs.length===1){
+    const want=secs[0].toLowerCase();
+    const exact=hits.filter(v=>v.sec.toLowerCase()===want);
+    hits=exact.length?exact:hits.filter(v=>v.sec.toLowerCase().startsWith(want));
+  }else if(!pen)return {matches:[],status:'none'};
+  if(places.length===1)hits=hits.filter(v=>v.place===places[0]);
+  return pack(hits);
+}
+function pack(hits){
+  if(!hits.length)return {matches:[],status:'none'};
+  if(hits.length===1)return {matches:hits,status:hits[0].closed?'closed':'one'};
+  return {matches:hits,status:'ambiguous'};
+}
+function seatLabel(v){
+  if(!v)return '';
+  if(v.standing)return 'Standing pen, '+PLACE_LABEL[v.place];
+  return 'Section '+v.sec+', '+PLACE_LABEL[v.place]+(v.closed?' (closed)':'');
 }
 function resolve(id){
   if(!id)return null;
@@ -243,6 +329,7 @@ const closedSections=sections.filter(s=>s.closed);
 
 module.exports={
   TIERS,ANGLES,SOLD,WEATHER,PLACES,PLACE_LABEL,EYE,PRICE,DOME,STAGE,LOOK,PEN,FOH,TOWERS,ZONE_NAME,PLAN,BANDS,BAND_OF,bandOf,
-  sections,secById,views,byId,penSpots,openSections,closedSections,
-  contour,domeY,pointOnTier,eyeOf,stageDistance,obstructions,viewKind,info,resolve,smooth
+  sections,secById,views,byId,penSpots,openSections,closedSections,EXITS,
+  contour,domeY,pointOnTier,eyeOf,stageDistance,obstructions,viewKind,info,resolve,smooth,
+  closestExits,searchSeats,seatLabel
 };

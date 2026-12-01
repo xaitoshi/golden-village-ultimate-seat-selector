@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import model from './sns-model.cjs';
 
-const {sections,views,byId,resolve,info,eyeOf,PLACE_LABEL,PRICE,DOME,STAGE,LOOK,PEN,FOH,TOWERS,pointOnTier,smooth,BANDS,BAND_OF}=model;
+const {sections,views,byId,resolve,info,eyeOf,PLACE_LABEL,PRICE,DOME,STAGE,LOOK,PEN,FOH,TOWERS,pointOnTier,smooth,BANDS,BAND_OF,EXITS,closestExits,searchSeats,seatLabel}=model;
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const LEVEL_COLOR={100:0xb08968,400:0x3e7d84,600:0x3c5690};
@@ -35,6 +35,11 @@ function update(){
   if(m.band)bits.push('Coloured band on the map, not a price');
   if(m.notes.length)bits.push(m.notes.join(' · '));
   $('est').textContent=bits.join(' · ');
+  const exitList=$('exits-list');
+  if(exitList){
+    const lines=(m.exits||[]).map(e=>`${e.name} · ${e.distance} m`);
+    exitList.textContent=lines.length?lines.join(' · '):'No concourse exit on this level';
+  }
   $('continue').disabled=!!selected.closed||!renderer;
   if(!pov)$('continue').textContent=selected.closed?'Not on sale':'View from here ↗';
   const chip=$('compare-chip');
@@ -44,8 +49,49 @@ function update(){
   syncPicker();
   paint();
 }
-function choose(v){if(!v||transition||pov)return;selected=v;update();}
+function choose(v){if(!v||transition||pov)return;selected=v;update();clearSearch();}
 function enterSeat(v){if(!v||v.closed||transition||pov||!renderer)return;choose(v);$('continue').onclick();}
+function setSeatParam(id){
+  try{const u=new URL(location.href);if(id)u.searchParams.set('seat',id);else u.searchParams.delete('seat');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}
+}
+let onSeatMoved=()=>{};
+function clearSearch(){const box=$('qbox');if(box)box.hidden=true;}
+function setSearch(msg,hits){
+  const box=$('qbox'),list=$('qhits'),p=$('qmsg');if(!box)return;
+  box.hidden=false;p.textContent=msg||'';list.replaceChildren();
+  (hits||[]).slice(0,8).forEach(v=>{const b=document.createElement('button');b.type='button';b.className='ghost qhit';b.textContent=seatLabel(v);b.onclick=()=>showFound(v,!v.closed);list.append(b);});
+  if(hits&&hits.length>8){const more=document.createElement('p');more.textContent='More seats match. Add a place such as front or middle.';list.append(more);}
+}
+function showFound(v,enter){
+  if(!v)return;
+  setSeatParam(v.id);
+  const canEnter=!!(enter&&!v.closed&&renderer&&!transition);
+  if(canEnter&&pov){selected=v;lookX=lookY=lookX2=lookY2=0;onSeatMoved(v);update();clearSearch();return;}
+  if(canEnter){enterSeat(v);return;}
+  if(pov&&!transition)$('continue').onclick();
+  if(transition){selected=v;update();}
+  else choose(v);
+  if(v.closed)setSearch('Section '+v.sec+' is not on sale for this show.',[]);
+}
+function runSearch(q,opts){
+  const link=opts&&opts.link;
+  if(link){
+    const id=String(q||'');
+    if(byId.has(id)){const v=byId.get(id);showFound(v,true);return {matches:[v],status:v.closed?'closed':'one'};}
+    const v=resolve(id);
+    if(v&&(id===v.sec||id===v.id)){showFound(v,false);return {matches:[v],status:v.closed?'closed':'one'};}
+  }
+  let found;
+  try{found=searchSeats(q);}catch(e){found={matches:[],status:'none'};}
+  if(found.status==='empty'){setSearch('Type a section and place, such as 112 middle, or the standing pen.',[]);return found;}
+  if(found.status==='none'){setSearch('No seat matches that. This map uses a section and a place, such as 112 middle, or the standing pen. It has no separate row letter or seat number.',[]);return found;}
+  if(found.status==='ambiguous'){setSearch('Several seats match. Pick one.',found.matches);return found;}
+  showFound(found.matches[0],found.status==='one');
+  return found;
+}
+function submitSearch(){if($('qseat'))runSearch($('qseat').value,{});}
+if($('qgo'))$('qgo').onclick=submitSearch;
+if($('qseat'))$('qseat').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitSearch();}});
 
 const lvls=[['pen','Standing pen'],['100','Level 100'],['400','Level 400'],['600','Level 600']];
 for(const [id,name] of lvls){const o=document.createElement('option');o.value=id;o.textContent=name;$('plvl').append(o);}
@@ -281,6 +327,7 @@ function placeCrowd(hide){
   });
   crowdMesh.instanceMatrix.needsUpdate=true;
 }
+onSeatMoved=v=>{if(v&&v.standing)placeCrowd(v);else placeCrowd(null);paint();};
 
 const shell=new THREE.Group();scene.add(shell);
 {const pos=[],nA=90,nR=24,R=DOME.radius,c0=DOME.centerY;
@@ -318,6 +365,13 @@ for(const sec of sections){
   sp.position.set(p.x,p.y+2.4,p.z);sp.scale.set(10,4,1);labelGroup.add(sp);
 }
 const stageTag=labelSprite('STAGE','#ffd7b0');stageTag.position.set(STAGE.front-6,6,0);stageTag.scale.set(16,6.4,1);labelGroup.add(stageTag);
+const exitPost=mat(0x9fd4ff,.45,.15);
+for(const e of EXITS){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,2.4,8),exitPost);
+  post.position.set(e.x,e.y+1.2,e.z);scene.add(post);
+  const sp=labelSprite('Exit '+e.id,'#d7ecff');
+  sp.position.set(e.x,e.y+3.4,e.z);sp.scale.set(12,4.8,1);labelGroup.add(sp);
+}
 const westTag=labelSprite('WEST ZONE','#d7ecff');westTag.position.set(-62,14,0);westTag.scale.set(18,7,1);labelGroup.add(westTag);
 const penTag=labelSprite('STANDING');penTag.position.set(8,3.4,0);penTag.scale.set(14,5.6,1);labelGroup.add(penTag);
 
@@ -528,7 +582,8 @@ window.__seatscope={
   orbit:(theta,phi,zoom)=>Object.assign(orbit,{theta,phi,zoom}),
   pin:()=>{if(!selected.closed){pinned=selected;update();}},
   side:()=>{$('side').onclick();},
-  getState:()=>({selected:selected.id,pinned:pinned&&pinned.id,split,pov,progress,closed:!!selected.closed,transitioning:!!transition})
+  getState:()=>({selected:selected.id,pinned:pinned&&pinned.id,split,pov,progress,closed:!!selected.closed,transitioning:!!transition,exits:closestExits(selected).map(e=>e.id)}),
+  search:(q,opts)=>runSearch(q,opts)
 };
 }else{
 window.__seatscope={
@@ -538,6 +593,7 @@ window.__seatscope={
   back(){},
   look(){},
   orbit(){},
-  getState:()=>({selected:selected.id,pov:false,progress:0,closed:!!selected.closed,transitioning:false})
+  getState:()=>({selected:selected.id,pov:false,progress:0,closed:!!selected.closed,transitioning:false,exits:closestExits(selected).map(e=>e.id)}),
+  search:(q,opts)=>runSearch(q,opts)
 };
 }
