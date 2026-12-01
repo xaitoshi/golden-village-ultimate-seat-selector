@@ -12,7 +12,11 @@ const slides=[
  {id:'sis-pen',url:'/sis/',run:async p=>{await p.evaluate(()=>window.__seatscope.enter('PEN-A-CAT1@0.6,0.4'));await p.waitForTimeout(4000);}},
  {id:'expo-pen',url:'/expo/',run:async p=>{await p.evaluate(()=>window.__seatscope.enter('PEN-A@0.78,0.12'));await p.waitForTimeout(4000);}},
  {id:'expo-map',url:'/expo/',run:async p=>{await p.evaluate(()=>{window.__seatscope.choose('210-6-10');window.__seatscope.orbit(.42,.8,.9);});await p.waitForTimeout(800);}},
- {id:'sis-map',url:'/sis/',run:async p=>{await p.evaluate(()=>{window.__seatscope.choose('220-17-6');window.__seatscope.orbit(.42,.8,.9);});await p.waitForTimeout(800);}}];
+ {id:'sis-map',url:'/sis/',run:async p=>{await p.evaluate(()=>{window.__seatscope.choose('220-17-6');window.__seatscope.orbit(.42,.8,.9);});await p.waitForTimeout(800);}},
+ {id:'sns-map',url:'/bruno-mars/',run:async p=>{await p.evaluate(()=>{window.__seatscope.choose('112-mid');window.__seatscope.orbit(-.55,1.02,.92);});await p.waitForTimeout(900);}},
+ {id:'sns-112',url:'/bruno-mars/',run:async p=>{await p.evaluate(()=>window.__seatscope.enter('112-mid'));await p.waitForTimeout(4200);}},
+ {id:'sns-pen',url:'/bruno-mars/',run:async p=>{await p.evaluate(()=>window.__seatscope.enter('pen-pri-front'));await p.waitForTimeout(4200);}},
+ {id:'sns-101',url:'/bruno-mars/',run:async p=>{await p.evaluate(()=>window.__seatscope.enter('101-mid'));await p.waitForTimeout(4200);}}];
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  const ctx=await b.newContext({viewport:{width:1600,height:900}});
  await ctx.route('http://local.test/**',r=>{let u=new URL(r.request().url()).pathname;if(u.endsWith('/'))u+='index.html';const f=path.join(DIST,u);if(!fs.existsSync(f))return r.fulfill({status:404,body:'nf'});r.fulfill({status:200,body:fs.readFileSync(f),contentType:f.endsWith('.html')?'text/html':undefined});});

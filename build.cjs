@@ -16,6 +16,8 @@ require('esbuild').buildSync({entryPoints:['star.js'],bundle:true,minify:true,fo
 
 // Study 07: unofficial APEX @ EXPO (Singapore EXPO) concert hall for LE SSERAFIM PUREFLOW, served at /expo/
 require('esbuild').buildSync({entryPoints:['expo.js'],bundle:true,minify:true,format:'iife',outfile:'expo-bundle.js'});{const ej=fs.readFileSync('expo-bundle.js','utf8');const eh=fs.readFileSync('expo.template.html','utf8').replace('/*APP*/',()=>ej.replaceAll('</script','<\\/script'));fs.mkdirSync('expo',{recursive:true});fs.writeFileSync('expo/index.html',eh);console.log('APEX @ EXPO HTML built:',Buffer.byteLength(eh),'bytes');}
+// Study 08: Bruno Mars, The Romantic Tour, Singapore National Stadium, served at /bruno-mars/
+require('esbuild').buildSync({entryPoints:['sns.js'],bundle:true,minify:true,format:'iife',outfile:'sns-bundle.js'});{const nj=fs.readFileSync('sns-bundle.js','utf8');const nh=fs.readFileSync('sns.template.html','utf8').replace('/*APP*/',()=>nj.replaceAll('</script','<\\/script'));fs.mkdirSync('bruno-mars',{recursive:true});fs.writeFileSync('bruno-mars/index.html',nh);console.log('National Stadium HTML built:',Buffer.byteLength(nh),'bytes');}
 
 // Landing page (root): hero slideshow of POV renders from the viewers (assets/slides, rendered by render-slides.cjs)
 {const l=fs.readFileSync('landing.template.html','utf8');fs.writeFileSync('index.html',l);console.log('Landing built:',Buffer.byteLength(l),'bytes');}
